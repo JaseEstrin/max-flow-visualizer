@@ -1,5 +1,6 @@
 """Step-by-step maximum flow visualizer using the Edmonds-Karp algorithm."""
 
+import itertools
 from collections import deque
 
 type Network = dict[str, dict[str, int]]
@@ -81,6 +82,38 @@ def find_augmenting_path(
     return None
 
 
+def bottleneck(graph: Network, flow: Network, path: list[str]) -> int:
+    """Return the smallest residual capacity of any edge on the path"""
+    return min(residual(graph, flow, u, v) for u, v in itertools.pairwise(path))
+
+
+def augment(flow: Network, path: list[str], amount: int) -> None:
+    """Send amount units of flow along the path, updating both directions."""
+    for u, v in itertools.pairwise(path):
+        flow[u][v] += amount
+        flow[v][u] -= amount
+
+
+def max_flow(graph: Network, source: str, sink: str) -> tuple[int, Network]:
+    """
+    Run the Edmonds-Karp algorithm and return the maximum flow value
+    together with the flow on every edge.
+    """
+    flow = make_empty_flow(graph)
+    total = 0
+
+    while True:
+        path = find_augmenting_path(graph, flow, source, sink)
+        if path is None:
+            break
+        amount = bottleneck(graph, flow, path)
+        augment(flow, path, amount)
+        total += amount
+        print(f"Path {' -> '.join(path)} carries {amount}. Total is now {total}.")
+
+    return total, flow
+
+
 # flow = make_empty_flow(capacity)
 # print(residual(capacity, flow, "s", "A"))  # 10
 # print(residual(capacity, flow, "A", "s"))  # 0
@@ -90,9 +123,12 @@ def find_augmenting_path(
 # print(residual(capacity, flow, "s", "A"))  # 6
 # print(residual(capacity, flow, "A", "s"))  # -4
 
-flow = make_empty_flow(capacity)
-print(find_augmenting_path(capacity, flow, "s", "t"))  # ['s', 'A', 'C', 't']
+# flow = make_empty_flow(capacity)
+# print(find_augmenting_path(capacity, flow, "s", "t"))  # ['s', 'A', 'C', 't']
 
-flow["s"]["A"] = 10
-flow["A"]["s"] = -10
-print(find_augmenting_path(capacity, flow, "s", "t"))  # ['s', 'B', 'D', 't']
+# flow["s"]["A"] = 10
+# flow["A"]["s"] = -10
+# print(find_augmenting_path(capacity, flow, "s", "t"))  # ['s', 'B', 'D', 't']
+
+total, flow = max_flow(capacity, "s", "t")
+print("Maximum flow:", total)
