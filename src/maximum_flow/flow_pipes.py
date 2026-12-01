@@ -103,15 +103,44 @@ def max_flow(graph: Network, source: str, sink: str) -> tuple[int, Network]:
     total = 0
 
     while True:
-        path = find_augmenting_path(graph, flow, source, sink)
+        path = find_augmenting_path(
+            graph, flow, source, sink
+        )  # Search the residual graph
         if path is None:
-            break
+            break  # No path from the source means that the flow is already maximum
         amount = bottleneck(graph, flow, path)
         augment(flow, path, amount)
         total += amount
         print(f"Path {' -> '.join(path)} carries {amount}. Total is now {total}.")
 
     return total, flow
+
+
+def reachable_from(graph: Network, flow: Network, source: str) -> set[str]:
+    """
+    Return every node that can still be reached from the source
+    using edges with spare capacity.
+    """
+    reached = {source}
+    queue = deque([source])
+
+    while queue:
+        u = queue.popleft()
+        for v in flow[u]:
+            if v not in reached and residual(graph, flow, u, v) > 0:
+                reached.add(v)
+                queue.append(v)
+
+    return reached
+
+
+def min_cut(
+    graph: Network, flow: Network, source: str
+) -> tuple[set[str], list[tuple[str, str]]]:
+    """Return the source side of a minimum cut and the edges that cross it."""
+    source_side = reachable_from(graph, flow, source)
+    cut_edges = [(u, v) for u in source_side for v in graph[u] if v not in source_side]
+    return source_side, cut_edges
 
 
 # flow = make_empty_flow(capacity)
@@ -130,5 +159,15 @@ def max_flow(graph: Network, source: str, sink: str) -> tuple[int, Network]:
 # flow["A"]["s"] = -10
 # print(find_augmenting_path(capacity, flow, "s", "t"))  # ['s', 'B', 'D', 't']
 
+# total, flow = max_flow(capacity, "s", "t")
+# print("Maximum flow:", total) # Maximum flow: 13
+
 total, flow = max_flow(capacity, "s", "t")
-print("Maximum flow:", total)
+source_side, cut_edges = min_cut(capacity, flow, "s")
+
+cut_capacity = sum(capacity[u][v] for u, v in cut_edges)
+
+print("Maximum flow:", total)  # Maximum flow: 13
+print("Source side:", sorted(source_side))  # Source side: ['A', 'B', 'D', 's']
+print("Cut edges:", cut_edges)  # Cut edges: [('D', 't'), ('A', 'C')]
+print("Cut capacity:", cut_capacity)  # Cut capacity: 13
