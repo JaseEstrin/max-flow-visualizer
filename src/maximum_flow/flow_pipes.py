@@ -143,31 +143,32 @@ def min_cut(
     return source_side, cut_edges
 
 
-# flow = make_empty_flow(capacity)
-# print(residual(capacity, flow, "s", "A"))  # 10
-# print(residual(capacity, flow, "A", "s"))  # 0
+if __name__ == "__main__":
+    flow = make_empty_flow(capacity)
+    print(residual(capacity, flow, "s", "A"))  # 10
+    print(residual(capacity, flow, "A", "s"))  # 0
 
-# flow["s"]["A"] = 4
-# flow["A"]["s"] = 4
-# print(residual(capacity, flow, "s", "A"))  # 6
-# print(residual(capacity, flow, "A", "s"))  # -4
+    flow["s"]["A"] = 4
+    flow["A"]["s"] = 4
+    print(residual(capacity, flow, "s", "A"))  # 6
+    print(residual(capacity, flow, "A", "s"))  # -4
 
-# flow = make_empty_flow(capacity)
-# print(find_augmenting_path(capacity, flow, "s", "t"))  # ['s', 'A', 'C', 't']
+    flow = make_empty_flow(capacity)
+    print(find_augmenting_path(capacity, flow, "s", "t"))  # ['s', 'A', 'C', 't']
 
-# flow["s"]["A"] = 10
-# flow["A"]["s"] = -10
-# print(find_augmenting_path(capacity, flow, "s", "t"))  # ['s', 'B', 'D', 't']
+    flow["s"]["A"] = 10
+    flow["A"]["s"] = -10
+    print(find_augmenting_path(capacity, flow, "s", "t"))  # ['s', 'B', 'D', 't']
 
-# total, flow = max_flow(capacity, "s", "t")
-# print("Maximum flow:", total) # Maximum flow: 13
+    total, flow = max_flow(capacity, "s", "t")
+    print("Maximum flow:", total)  # Maximum flow: 13
 
-total, flow = max_flow(capacity, "s", "t")
-source_side, cut_edges = min_cut(capacity, flow, "s")
+    total, flow = max_flow(capacity, "s", "t")
+    source_side, cut_edges = min_cut(capacity, flow, "s")
 
-cut_capacity = sum(capacity[u][v] for u, v in cut_edges)
+    cut_capacity = sum(capacity[u][v] for u, v in cut_edges)
 
-print("Maximum flow:", total)  # Maximum flow: 13
-print("Source side:", sorted(source_side))  # Source side: ['A', 'B', 'D', 's']
-print("Cut edges:", cut_edges)  # Cut edges: [('D', 't'), ('A', 'C')]
-print("Cut capacity:", cut_capacity)  # Cut capacity: 13
+    print("Maximum flow:", total)  # Maximum flow: 13
+    print("Source side:", sorted(source_side))  # Source side: ['A', 'B', 'D', 's']
+    print("Cut edges:", cut_edges)  # Cut edges: [('D', 't'), ('A', 'C')]
+    print("Cut capacity:", cut_capacity)  # Cut capacity: 13
