@@ -110,6 +110,26 @@ def next_node_name(network: Network) -> str:
     raise ValueError("No more node names available")
 
 
+def change_capacity(network: Network, u: str, v: str, change: int) -> None:
+    """
+    Add change to the capacity of the pipe from u to v,
+    removing the pipe if its capacity drops to 0 or below.
+    """
+    new_cap = network[u].get(v, 0) + change
+    if new_cap > 0:
+        network[u][v] = new_cap
+
+
+def clear_network(network: Network) -> None:
+    """Remove every pipe, and every node except the source and sink."""
+    for name in list(network):
+        if name in ("s", "t"):
+            network[name].clear()
+        else:
+            del network[name]
+            del positions[name]
+
+
 def main() -> None:
     assert set(positions) == set(capacity)
 
@@ -119,9 +139,17 @@ def main() -> None:
     screen = pygame.display.set_mode((WIDTH, HEIGHT))
     font = pygame.font.Font(None, 32)
     label_font = pygame.font.Font(None, 24)
+    help_label = label_font.render(
+        "Click: add node   Left-drag: +1 capacity   Right-drag: -1   C: clear",
+        True,
+        LABEL_COLOR,
+    )
     clock = pygame.time.Clock()
 
     flow, _total = solve(network, font)
+
+    drag_start: str | None = None
+    drag_button = 0
 
     running = True
 
@@ -129,16 +157,46 @@ def main() -> None:
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 running = False
-            elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:  # noqa: SIM102
-                if node_at(event.pos) is None:
+            elif event.type == pygame.MOUSEBUTTONDOWN and event.button in (1, 3):
+                clicked = node_at(event.pos)
+                if clicked is not None:
+                    drag_start = clicked
+                    drag_button = event.button
+                elif event.button == 1:
                     name = next_node_name(network)
                     network[name] = {}
                     positions[name] = event.pos
                     flow, _total = solve(network, font)
+            elif event.type == pygame.MOUSEBUTTONUP and event.button == drag_button:
+                released = node_at(event.pos)
+                if (
+                    drag_start is not None
+                    and released is not None
+                    and released != drag_start
+                ):
+                    change = 1 if event.button == 1 else -1
+                    change_capacity(network, drag_start, released, change)
+                    flow, _total = solve(network, font)
+                drag_start = None
+                drag_button = 0
+            elif event.type == pygame.KEYDOWN and event.key == pygame.K_c:
+                clear_network(network)
+                flow, _total = solve(network, font)
+        if drag_start is not None:
+            pygame.draw.line(
+                screen, LABEL_COLOR, positions[drag_start], pygame.mouse.get_pos(), 2
+            )
 
         screen.fill(BACKGROUND)
         draw_pipes(screen, label_font, network, flow)
+
+        if drag_start is not None:
+            pygame.draw.line(
+                screen, LABEL_COLOR, positions[drag_start], pygame.mouse.get_pos(), 2
+            )
+
         draw_nodes(screen, font)
+        screen.blit(help_label, (20, HEIGHT - 40))
         pygame.display.flip()
         clock.tick(60)
 
