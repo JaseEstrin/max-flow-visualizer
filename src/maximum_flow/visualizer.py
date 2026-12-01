@@ -1,5 +1,7 @@
 """Visual interface to demonstrate maximum flow."""
 
+import string
+
 import pygame  # ty: ignore[unresolved-import]
 
 from maximum_flow.flow_pipes import Network, capacity, max_flow
@@ -76,17 +78,42 @@ def draw_pipe(
     screen.blit(label, label.get_rect(center=label_pos))
 
 
-def draw_pipes(screen: pygame.Surface, font: pygame.font.Font, flow: Network) -> None:
+def draw_pipes(
+    screen: pygame.Surface, font: pygame.font.Font, network: Network, flow: Network
+) -> None:
     """Draw every pipe in the network using the given flow."""
-    for u, neighbors in capacity.items():
+    for u, neighbors in network.items():
         for v, cap in neighbors.items():
             draw_pipe(screen, font, u, v, cap, max(0, flow[u][v]))
+
+
+def solve(network: Network, font: pygame.font.Font) -> tuple[Network, pygame.Surface]:
+    """Run the max flow algorithm and render the result as a label."""
+    total, flow = max_flow(network, "s", "t")
+    label = font.render(f"Maximum flow: {total}", True, TEXT_COLOR)
+    return flow, label
+
+
+def node_at(point: tuple[int, int]) -> str | None:
+    """Return the name of the node under the given point, or None if there isn't one."""
+    for name, center in positions.items():
+        if pygame.Vector2(center).distance_to(point) <= NODE_RADIUS:
+            return name
+    return None
+
+
+def next_node_name(network: Network) -> str:
+    """Return the first capital letter that isn't already a node name."""
+    for letter in string.ascii_uppercase:
+        if letter not in network:
+            return letter
+    raise ValueError("No more node names available")
 
 
 def main() -> None:
     assert set(positions) == set(capacity)
 
-    _total, flow = max_flow(capacity, "s", "t")
+    network: Network = {u: dict(neighbors) for u, neighbors in capacity.items()}
 
     pygame.init()
     screen = pygame.display.set_mode((WIDTH, HEIGHT))
@@ -94,15 +121,23 @@ def main() -> None:
     label_font = pygame.font.Font(None, 24)
     clock = pygame.time.Clock()
 
+    flow, _total = solve(network, font)
+
     running = True
 
     while running:
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 running = False
+            elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:  # noqa: SIM102
+                if node_at(event.pos) is None:
+                    name = next_node_name(network)
+                    network[name] = {}
+                    positions[name] = event.pos
+                    flow, _total = solve(network, font)
 
         screen.fill(BACKGROUND)
-        draw_pipes(screen, label_font, flow)
+        draw_pipes(screen, label_font, network, flow)
         draw_nodes(screen, font)
         pygame.display.flip()
         clock.tick(60)
