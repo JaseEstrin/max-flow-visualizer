@@ -2,7 +2,7 @@
 
 import pygame  # ty: ignore[unresolved-import]
 
-from maximum_flow.flow_pipes import capacity
+from maximum_flow.flow_pipes import Network, capacity, max_flow
 
 WIDTH, HEIGHT = 900, 600
 
@@ -11,6 +11,12 @@ NODE_COLOR = (206, 203, 246)
 TEXT_COLOR = (40, 40, 40)
 
 NODE_RADIUS = 20
+
+PIPE_COLOR = (215, 213, 205)
+WATER_COLOR = (55, 138, 221)
+LABEL_COLOR = (90, 90, 90)
+
+ARROW_LENGTH = 16
 
 positions: dict[str, tuple[int, int]] = {  # How big each node's circle is (in pixels)
     "s": (100, 300),
@@ -29,12 +35,63 @@ def draw_nodes(screen: pygame.Surface, font: pygame.font.Font) -> None:
         screen.blit(label, label.get_rect(center=(x, y)))
 
 
+def pipe_width(cap: int) -> int:
+    """Return how many pixels thick to draw a pipe with this capacity"""
+    return 6 + 2 * cap
+
+
+def edge_points(u: str, v: str) -> tuple[pygame.Vector2, pygame.Vector2]:
+    """Return the points where the pipe from u to v meets the edge of each node."""
+    start = pygame.Vector2(positions[u])
+    end = pygame.Vector2(positions[v])
+    direction = (end - start).normalize()
+    return start + direction * NODE_RADIUS, end - direction * NODE_RADIUS
+
+
+def draw_pipe(
+    screen: pygame.Surface,
+    font: pygame.font.Font,
+    u: str,
+    v: str,
+    cap: int,
+    amount: int,
+) -> None:
+    start, end = edge_points(u, v)
+    width = pipe_width(cap)
+    direction = (end - start).normalize()
+    side = direction.rotate(90)
+    arrow_base = end - direction * ARROW_LENGTH
+    pygame.draw.line(screen, PIPE_COLOR, start, arrow_base, width)
+    if amount > 0:
+        water_width = max(2, round(width * amount / cap))
+        pygame.draw.line(screen, WATER_COLOR, start, arrow_base, water_width)
+    half = width / 2 + 4
+    tip_color = WATER_COLOR if amount > 0 else LABEL_COLOR
+    pygame.draw.polygon(
+        screen, tip_color, [end, arrow_base + side * half, arrow_base - side * half]
+    )
+    middle = (start + end) / 2
+    label = font.render(f"{amount}/{cap}", True, LABEL_COLOR)
+    label_pos = middle + side * (width / 2 + 14)
+    screen.blit(label, label.get_rect(center=label_pos))
+
+
+def draw_pipes(screen: pygame.Surface, font: pygame.font.Font, flow: Network) -> None:
+    """Draw every pipe in the network using the given flow."""
+    for u, neighbors in capacity.items():
+        for v, cap in neighbors.items():
+            draw_pipe(screen, font, u, v, cap, max(0, flow[u][v]))
+
+
 def main() -> None:
     assert set(positions) == set(capacity)
+
+    _total, flow = max_flow(capacity, "s", "t")
 
     pygame.init()
     screen = pygame.display.set_mode((WIDTH, HEIGHT))
     font = pygame.font.Font(None, 32)
+    label_font = pygame.font.Font(None, 24)
     clock = pygame.time.Clock()
 
     running = True
@@ -45,6 +102,7 @@ def main() -> None:
                 running = False
 
         screen.fill(BACKGROUND)
+        draw_pipes(screen, label_font, flow)
         draw_nodes(screen, font)
         pygame.display.flip()
         clock.tick(60)
