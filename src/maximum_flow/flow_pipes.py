@@ -26,3 +26,31 @@ def print_network(graph: Network) -> None:
 
 
 print_network(capacity)
+
+
+def make_empty_flow(graph: Network) -> Network:
+    """Create a flow of 0 on every edge, in both directions"""
+    flow: Network = {
+        node: {}
+        for node in graph  # Creates a copied instance of the graph parameter with only the keys retained.
+    }
+    for node, neighbors in graph.items():  # Fills those empty keys with zeroes.
+        for (neighbor,) in neighbors:
+            flow[node][neighbor] = 0
+            flow[neighbor][node] = 0
+    return flow
+
+
+def residual(graph: Network, flow: Network, u: str, v: str) -> int:
+    """Return how much more flow can be sent from u to v right now."""
+    return graph[u].get(v, 0) - flow[u][v]
+
+
+# flow = make_empty_flow(capacity)
+# print(residual(capacity, flow, "s", "A"))  # 10
+# print(residual(capacity, flow, "A", "s"))  # 0
+
+# flow["s"]["A"] = 4
+# flow["A"]["s"] = 4
+# print(residual(capacity, flow, "s", "A"))  # 6
+# print(residual(capacity, flow, "A", "s"))  # -4
