@@ -1,5 +1,7 @@
 """Step-by-step maximum flow visualizer using the Edmonds-Karp algorithm."""
 
+from collections import deque
+
 type Network = dict[str, dict[str, int]]
 
 # The capacity dictionary stores each node's name attached to the description of the edges leaving it.
@@ -46,6 +48,39 @@ def residual(graph: Network, flow: Network, u: str, v: str) -> int:
     return graph[u].get(v, 0) - flow[u][v]
 
 
+def build_path(parent: dict[str, str], source: str, sink: str) -> list[str]:
+    """Follow the parent links back from the sink to rebuild the path"""
+    path = [sink]
+    while path[-1] != source:
+        path.append(
+            parent[path[-1]]
+        )  # walks backwards starting at the sink and ending at the source, appending each node to path
+    path.reverse()  # path is constructed in reverse order, so the .reverse() function reverts it to its original order
+    return path
+
+
+def find_augmenting_path(
+    graph: Network, flow: Network, source: str, sink: str
+) -> list[str] | None:
+    """
+    Find the shortest path from source to sink with spare capacity on every edge
+    using a breadth-first search (BFS). Returns None if there is no such path.
+    """
+    parent: dict[str, str] = {source: source}
+    queue: deque[str] = deque([source])
+
+    while queue:
+        u = queue.popleft()
+        for v in flow[u]:
+            if v not in parent and residual(graph, flow, u, v) > 0:
+                parent[v] = u
+                if v == sink:
+                    return build_path(parent, source, sink)
+                queue.append(v)
+
+    return None
+
+
 # flow = make_empty_flow(capacity)
 # print(residual(capacity, flow, "s", "A"))  # 10
 # print(residual(capacity, flow, "A", "s"))  # 0
@@ -54,3 +89,10 @@ def residual(graph: Network, flow: Network, u: str, v: str) -> int:
 # flow["A"]["s"] = 4
 # print(residual(capacity, flow, "s", "A"))  # 6
 # print(residual(capacity, flow, "A", "s"))  # -4
+
+flow = make_empty_flow(capacity)
+print(find_augmenting_path(capacity, flow, "s", "t"))  # ['s', 'A', 'C', 't']
+
+flow["s"]["A"] = 10
+flow["A"]["s"] = -10
+print(find_augmenting_path(capacity, flow, "s", "t"))  # ['s', 'B', 'D', 't']
